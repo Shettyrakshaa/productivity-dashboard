@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Focus Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface2: #222222;
+      --border: #2a2a2a;
+      --accent: #c8f135;
+      --accent2: #f1c135;
+      --text: #f0f0f0;
+      --muted: #666;
+      --done: #3a3a3a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    /* noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    .wrapper { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* HEADER */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .logo span { color: var(--accent); }
+    .date-display {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+    }
+    .date-display strong { color: var(--text); display: block; font-size: 15px; margin-bottom: 2px; }
+
+    /* STATS ROW */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+    .stat-card:nth-child(2)::after { background: var(--accent2); }
+    .stat-card:nth-child(3)::after { background: #f135a0; }
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    /* PROGRESS BAR */
+    .progress-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .progress-title { font-weight: 700; font-size: 14px; }
+    .progress-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--accent);
+    }
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+
+    /* GRID LAYOUT */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* PANELS */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* TASK FORM */
+    .task-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .task-form input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .task-form input:focus { border-color: var(--accent); }
+    .task-form input::placeholder { color: var(--muted); }
+    .btn {
+      background: var(--accent);
+      color: #0f0f0f;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .btn-ghost:hover { color: #ff5555; border-color: #ff5555; }
+
+    /* TASKS */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      transition: opacity 0.2s;
+      animation: fadeIn 0.3s ease;
+    }
+    .task-item.done-item { opacity: 0.4; }
+    .task-check {
+      width: 18px; height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .task-check.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .task-check.checked::after { content: '✓'; font-size: 11px; color: #0f0f0f; font-weight: 700; }
+    .task-text {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 400;
+    }
+    .done-item .task-text { text-decoration: line-through; color: var(--muted); }
+    .empty-state {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+    }
+
+    /* POMODORO */
+    .pomodoro-panel { grid-column: span 2; }
+    @media (max-width: 700px) { .pomodoro-panel { grid-column: span 1; } }
+
+    .pomo-inner {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+    }
+    .pomo-timer {
+      font-family: 'DM Mono', monospace;
+      font-size: 64px;
+      font-weight: 500;
+      letter-spacing: -2px;
+      color: var(--accent);
+      min-width: 200px;
+    }
+    .pomo-right { flex: 1; }
+    .pomo-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      font-family: 'DM Mono', monospace;
+    }
+    .pomo-label strong { color: var(--text); }
+    .pomo-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pomo-progress {
+      margin-top: 16px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .pomo-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 1s linear;
+    }
+    .mode-btns { display: flex; gap: 6px; margin-bottom: 12px; }
+    .mode-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+      transition: all 0.2s;
+    }
+    .mode-btn.active { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 600; }
+
+    /* NOTES */
+    .notes-panel { grid-column: span 2; }
+    @media (max-width: 700px) { .notes-panel { grid-column: span 1; } }
+
+    .note-form { display: flex; gap: 8px; margin-bottom: 14px; }
+    .note-form textarea {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      outline: none;
+      resize: none;
+      min-height: 60px;
+      transition: border-color 0.2s;
+    }
+    .note-form textarea:focus { border-color: var(--accent2); }
+    .note-form textarea::placeholder { color: var(--muted); }
+    .note-form .btn { background: var(--accent2); align-self: flex-end; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .note-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      position: relative;
+      border-left: 3px solid var(--accent2);
+      animation: fadeIn 0.3s ease;
+    }
+    .note-card p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+    .note-delete {
+      position: absolute;
+      top: 10px; right: 10px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo">focus<span>.</span></div>
+    <div class="date-display">
+      <strong id="clock">--:--:--</strong>
+      {{ today }}
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Tasks today</div>
+      <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completed</div>
+      <div class="stat-value">{{ done }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Remaining</div>
+      <div class="stat-value">{{ total - done }}</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-title">Today's progress</span>
+      <span class="progress-pct" id="pct-label">
+        {% if total > 0 %}{{ ((done / total) * 100) | int }}%{% else %}0%{% endif %}
+      </span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" style="width: {% if total > 0 %}{{ ((done / total) * 100) | int }}%{% else %}0%{% endif %}"></div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+
+    <!-- TASKS PANEL -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span>To-do list</div>
+      <form class="task-form" method="POST" action="/add_task">
+        <input type="text" name="title" placeholder="Add a task..." required autocomplete="off"/>
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <div class="task-list">
+        {% if tasks %}
+          {% for task in tasks %}
+          <div class="task-item {% if task['done'] %}done-item{% endif %}">
+            <a href="/toggle_task/{{ task['id'] }}" class="task-check {% if task['done'] %}checked{% endif %}"></a>
+            <span class="task-text">{{ task['title'] }}</span>
+            <a href="/delete_task/{{ task['id'] }}" class="btn-ghost">del</a>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state">no tasks yet — add one above</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- POMODORO PANEL -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:#f135a0"></span>Pomodoro timer</div>
+      <div class="pomo-inner">
+        <div class="pomo-timer" id="pomo-display">25:00</div>
+        <div class="pomo-right">
+          <div class="mode-btns">
+            <button class="mode-btn active" onclick="setMode(25,'Focus')">Focus</button>
+            <button class="mode-btn" onclick="setMode(5,'Short break')">Short break</button>
+            <button class="mode-btn" onclick="setMode(15,'Long break')">Long break</button>
+          </div>
+          <div class="pomo-label">Mode: <strong id="pomo-mode-label">Focus</strong></div>
+          <div class="pomo-buttons">
+            <button class="btn" onclick="toggleTimer()" id="pomo-btn">Start</button>
+            <button class="btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="resetTimer()">Reset</button>
+          </div>
+          <div class="pomo-progress">
+            <div class="pomo-fill" id="pomo-fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTES PANEL -->
+    <div class="panel notes-panel">
+      <div class="panel-title"><span class="dot" style="background:var(--accent2)"></span>Daily notes</div>
+      <form class="note-form" method="POST" action="/save_note">
+        <textarea name="content" placeholder="Write a note for today..." required></textarea>
+        <button class="btn" type="submit">Save</button>
+      </form>
+      {% if notes %}
+      <div class="notes-grid">
+        {% for note in notes %}
+        <div class="note-card">
+          <a href="/delete_note/{{ note['id'] }}" class="btn-ghost note-delete">del</a>
+          <p>{{ note['content'] }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">no notes yet — write something above</div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Live clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toTimeString().slice(0,8);
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Pomodoro
+  let totalSecs = 25 * 60;
+  let remainingSecs = totalSecs;
+  let running = false;
+  let interval = null;
+  let modeName = 'Focus';
+
+  function setMode(mins, name) {
+    clearInterval(interval);
+    running = false;
+    document.getElementById('pomo-btn').textContent = 'Start';
+    modeName = name;
+    totalSecs = mins * 60;
+    remainingSecs = totalSecs;
+    document.getElementById('pomo-mode-label').textContent = name;
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent === name);
+    });
+    renderTimer();
+  }
+
+  function renderTimer() {
+    const m = Math.floor(remainingSecs / 60).toString().padStart(2,'0');
+    const s = (remainingSecs % 60).toString().padStart(2,'0');
+    document.getElementById('pomo-display').textContent = m + ':' + s;
+    const pct = (remainingSecs / totalSecs) * 100;
+    document.getElementById('pomo-fill').style.width = pct + '%';
+  }
+
+  function toggleTimer() {
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      document.getElementById('pomo-btn').textContent = 'Resume';
+    } else {
+      running = true;
+      document.getElementById('pomo-btn').textContent = 'Pause';
+      interval = setInterval(() => {
+        if (remainingSecs <= 0) {
+          clearInterval(interval);
+          running = false;
+          document.getElementById('pomo-btn').textContent = 'Start';
+          document.getElementById('pomo-display').textContent = 'Done!';
+          return;
+        }
+        remainingSecs--;
+        renderTimer();
+      }, 1000);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false;
+    remainingSecs = totalSecs;
+    document.getElementById('pomo-btn').textContent = 'Start';
+    renderTimer();
+  }
+</script>
+</body>
+</html>
